@@ -271,6 +271,22 @@ body.pre .journey,body.pre .tools,body.pre .fab{display:none}
 @media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}}
 .restart{position:fixed;left:16px;bottom:16px;z-index:55;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:600;font-size:14px;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .restart:hover{border-color:var(--blue);color:var(--blue)}
+.ctable{background:var(--card);border:1px solid var(--line);border-radius:14px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.ctable th{background:var(--soft);padding:0;border-bottom:1px solid var(--line)}
+.sortb{background:none;border:0;padding:12px 10px;font-weight:600;font-size:13px;color:var(--ink);white-space:nowrap;width:100%;text-align:left;min-height:44px}
+.sortb:hover{color:var(--blue)}
+.ctable td{padding:12px 10px;vertical-align:middle}
+.ctable tbody tr:hover{background:color-mix(in srgb,var(--soft) 50%,transparent)}
+.ctable tr:last-child td{border-bottom:0}
+.ctable tr.dim td{opacity:.6}
+.cname{background:none;border:0;padding:0;font-weight:600;text-align:left;color:var(--ink);font-size:15px}
+.cname:hover{color:var(--blue);text-decoration:underline}
+.sm2{display:block;font-size:13px}
+.nw{white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.low{color:var(--coral);font-weight:600}
+.fitb{background:var(--blue);color:var(--blueink);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+@media(max-width:600px){.ctable td.num{text-align:right}.ctable thead{display:none}.ctable tr{border-bottom:1px solid var(--line);padding:8px 10px}.ctable td{padding:4px 0}}
 @media(prefers-reduced-motion:reduce){.drawer,.qbar i{transition:none}}
 </style>
 </head>
@@ -391,7 +407,7 @@ body.pre .journey,body.pre .tools,body.pre .fab{display:none}
     </div></details>
   </div>
   <p class="muted" id="nres" style="margin-bottom:10px"></p>
-  <div class="list" id="list"></div>
+  <div class="ctab" id="list"></div>
   <div class="next"><span class="muted">Pick 3 to 5 courses. You can change them until registration.</span><a class="btn" href="#plan">Next: build your plan</a></div>
 </section>
 
@@ -588,12 +604,26 @@ function home(){
   $("#reqs").innerHTML=REQ.map(r=>{const p=Math.min(pl[r.k]||0,r.need-r.done);return `<div class="meter"><div class="lab"><span>${r.n}</span><span><b>${r.done+p}</b> / ${r.need} credits</span></div><div class="bar"><i class="b-done" style="width:${r.done/r.need*100}%"></i><i class="b-plan" style="width:${p/r.need*100}%"></i></div></div>`}).join("");
 }
 // catalog
+let sortK="",sortD=1;
 function cat(){
   const q=$("#q").value.toLowerCase(),L=$("#fLang").value,K=$("#fCount").value,S=$("#fSchool").value,D=$("#fDay").value,E=$("#fElig").checked;
   const r=C.filter(c=>(!q||(c.id+c.t+c.who+c.dept+c.desc).toLowerCase().includes(q))&&(!L||(L==="EMI"?c.lang.every(x=>x==="EN"):L==="zh"?c.lang[0]==="ZH"&&c.lang.every(x=>x==="ZH"):!c.lang.every(x=>x===c.lang[0])))&&(!K||c.cnt===K)&&(!S||c.sc===S)&&(D===""||c.d==+D)&&(!E||c.el==="ok"||c.el==="rule"));
-  if($("#fReco").checked)r.sort((a,b)=>fit(b).s-fit(a).s);
+  if($("#fReco").checked&&!sortK)r.sort((a,b)=>fit(b).s-fit(a).s);
   $("#nres").textContent=`${r.length} courses`+($("#fReco").checked?", best fit for you first":"");
-  $("#list").innerHTML=r.length?r.map(c=>{const [lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),full=c.seat[0]>=c.seat[1]-2;return `<article class="course"><div><h3><button data-open="${c.id}">${c.t}</button></h3><div class="meta"><span>${c.id}</span>${c.sc!=="NTNU"?`<span class="tag t-info">${c.sc} alliance</span>`:""}<span>${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)} · ${c.cr} credits</span></div><div class="meta"><span class="tag ${lc}">${lt}</span>${c.el==="ok"?"":`<span class="tag ${ec}">${et}</span>`}${c.cnt==="none"?`<span class="tag t-no">No degree credit</span>`:`<span>Counts as ${c.cnt.toLowerCase()}</span>`}${warnFit(c)?`<span class="tag t-no">${warnFit(c)}</span>`:""}</div>${fit(c).w.length&&fit(c).s>0?`<p class="reco">Suggested because ${fit(c).w.join(" and ")}</p>`:""}</div><div class="act"><button class="btn sm${inPlan(c.id)?" ghost":""}" data-add="${c.id}">${inPlan(c.id)?"In your plan":"Add to plan"}</button>${full?`<span class="seats">Almost full</span>`:""}</div></article>`}).join(""):`<div class="empty">No course matches. Try "Any day" or another language.</div>`;
+  const SK={name:c=>c.t,time:c=>c.d*100+c.s,cr:c=>-c.cr,lang:c=>c.lang.filter(x=>x==="EN").length*-1,cnt:c=>["Core","Track elective","Free elective","none"].indexOf(c.cnt),el:c=>["ok","rule","code","no"].indexOf(c.el),seat:c=>c.seat[0]-c.seat[1],fit:c=>-fit(c).s};
+  if(sortK)r.sort((a,b)=>{const x=SK[sortK](a),y=SK[sortK](b);return (x>y?1:x<y?-1:0)*sortD});
+  const H=[["name","Course"],["time","When"],["cr","Credits"],["lang","Language"],["cnt","Counts as"],["el","Can I take it?"],["seat","Seats left"],["fit","Fit for you"]];
+  const LN={EN:"English",ZH:"Mandarin"};
+  $("#list").innerHTML=r.length?`<div class="scroll"><table class="stack ctable"><thead><tr>${H.map(([k,l])=>`<th><button class="sortb" data-sort="${k}" aria-label="Sort by ${l}">${l}${sortK===k?(sortD>0?" ▲":" ▼"):""}</button></th>`).join("")}<th></th></tr></thead><tbody>${r.map(c=>{const [lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),left=c.seat[1]-c.seat[0],f=fit(c),w=warnFit(c);return `<tr class="${w?"dim":""}">
+<td data-l="Course"><button class="cname" data-open="${c.id}">${c.t}</button><span class="muted sm2">${c.id} · ${c.sc}${c.sc!=="NTNU"?" (alliance)":""}</span></td>
+<td data-l="When" class="nw">${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)}</td>
+<td data-l="Credits" class="num">${c.cr}</td>
+<td data-l="Language"><span class="tag ${lc}">${lt}</span>${lt==="Part English"?`<span class="muted sm2">Lectures: ${LN[c.lang[0]]}</span>`:""}</td>
+<td data-l="Counts as">${c.cnt==="none"?`<span class="tag t-no">No credit</span>`:c.cnt}</td>
+<td data-l="Can I take it?"><span class="tag ${ec}">${c.el==="ok"?"Yes":c.el==="rule"?"Yes":c.el==="code"?"Teacher's code":"No credit"}</span></td>
+<td data-l="Seats left" class="num ${left<=2?"low":""}">${left} / ${c.seat[1]}</td>
+<td data-l="Fit for you">${w?`<span class="muted">${w}</span>`:f.s>=3?`<span class="fitb">Best fit</span>`:f.s>0?"Good":"–"}</td>
+<td><button class="btn sm${inPlan(c.id)?" ghost":""}" data-add="${c.id}">${inPlan(c.id)?"Added":"Add"}</button></td></tr>`}).join("")}</tbody></table></div><p class="muted" style="margin-top:8px;font-size:14px">Click a column to sort. Click a course name for details.</p>`:`<div class="empty">No course matches. Try "Any day" or another language.</div>`;
 }
 function openC(id){
   const c=byId(id),[lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),L=["Lectures","Slides","Exams","Assignments"],yr=["2024","2025","2026"];
@@ -708,7 +738,7 @@ $("#home").addEventListener("change",e=>sv("home",e.target.value));
 // guided tour
 const TOUR=[["#nav","Your 4 steps","This bar shows where you are. Steps turn green when they're done, so you always know what's left.","catalog"],
 ["#q","Search everything at once","Courses from NTNU, NTU and NTUST in one place. The best fit for your profile comes first.","catalog"],
-["#list .course","Read the labels","Each course says if it's taught in English, if you can take it, and what it counts toward. Tap the name for the full page.","catalog"],
+["#list table","Compare courses side by side","Language, credits, what it counts as and seats, in one table. Click a column to sort, or a name for details.","catalog"],
 ["#sl","Add a backup","If a course is full on registration day, its backup is tried automatically.","plan"],
 ["#go","Registration day","Be online when your round opens. You'll see a clear result for every course.","register"],
 ["#fab","Stuck? Just ask","The assistant answers questions about rules, credits and your plan, day and night.",""]];
@@ -771,7 +801,7 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 ["q","fLang","fCount","fSchool","fDay","fElig","fReco"].forEach(i=>$("#"+i).addEventListener("input",cat));
-document.addEventListener("click",e=>{
+document.addEventListener("click",e=>{const sb=e.target.closest("[data-sort]");if(sb){const k=sb.dataset.sort;sortD=sortK===k?-sortD:1;sortK=k;cat();return}
   const t=e.target.closest("[data-p],[data-open],[data-add],[data-bkfor],[data-rm],[data-up],[data-rmbk],.st");
   if(!t)return;
   if(t.dataset.p&&GAINS[t.dataset.p]){const g=GAINS[t.dataset.p];$("#popc").innerHTML=`<b>${t.dataset.p} · ${g.n}</b><p style="margin-top:4px;opacity:.85">Gain from our interviews</p><q>${g.q}</q>`;$("#pop").classList.add("on");return}
