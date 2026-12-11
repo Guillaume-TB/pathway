@@ -300,6 +300,12 @@ body.pre .journey,body.pre .tools,body.pre .fab{display:none}
 .dsec[open] summary::after{content:"–"}
 .dbody{padding:0 0 14px}
 @media(max-width:480px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.passed{list-style:none;margin:0 0 12px;padding:0}
+.passed li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.passed li>span:first-child{flex:1}
+.addp{display:flex;gap:8px;flex-wrap:wrap}
+.addp input{flex:1 1 200px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:var(--card)}
+.addp select{border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:var(--card)}
 @media(prefers-reduced-motion:reduce){.drawer,.qbar i{transition:none}}
 </style>
 </head>
@@ -385,9 +391,20 @@ body.pre .journey,body.pre .tools,body.pre .fab{display:none}
           <div class="field"><label for="pProg">Programme</label><select id="pProg"><option>Global Business (MBA)</option><option>Graduate Inst. of Management</option><option>Design (master's)</option></select></div>
           <div class="field"><label for="pTrack">Track</label><select id="pTrack"><option>Marketing</option><option>Finance</option><option>Strategy and innovation</option></select></div>
           <div class="field"><label for="pYear">Year</label><select id="pYear"><option>1st year, 1st semester</option><option>1st year, 2nd semester</option><option>2nd year</option></select></div>
-          <div class="field"><label for="pPrev">Courses already passed</label><input id="pPrev"></div>
+          
         </div>
       </details>
+    </div>
+    <div class="card">
+      <h2>Courses you've already passed <span class="pp" data-p="P12">P12</span></h2>
+      <p class="muted" style="margin-bottom:10px">Used to check prerequisites. Passed a course at another university? Just type its name, no code needed.</p>
+      <ul class="passed" id="passedList"></ul>
+      <div class="addp">
+        <input id="pNew" list="subjects" placeholder="e.g. Accounting" aria-label="Course name">
+        <select id="pWhere" aria-label="Where"><option>Another university</option><option>NTNU</option><option>Exchange semester</option><option>Online course (MOOC)</option></select>
+        <button class="btn ghost" type="button" id="pAdd">Add</button>
+      </div>
+      <datalist id="subjects"><option>Accounting</option><option>Financial Accounting</option><option>Statistics</option><option>Microeconomics</option><option>Macroeconomics</option><option>Marketing</option><option>Finance</option><option>Business Mandarin</option><option>Python programming</option></datalist>
     </div>
     <div class="card">
       <h2>Three quick questions <span class="pp top4" data-p="P02">P02</span> <span class="pp g" data-p="G13">G13</span></h2>
@@ -578,12 +595,16 @@ const C=[
 {id:"MBA6102",t:"Business Analytics with Python",dept:"MBA",sc:"NTUST",cr:3,d:1,s:18,e:21,who:"Prof. P. Chang",lang:["EN","EN","EN","EN"],seat:[6,10],res:0,cnt:"Free elective",el:"ok",why:"Alliance course: 10 seats for NTNU and NTU students.",yrs:[0,1,1],desc:"Python, pandas and simple models for business questions. Bring a laptop.",pre:"None",grade:"Notebooks 60% · project 40%"},
 {id:"MKT301",t:"Principles of Advertising",dept:"Business (bachelor's)",sc:"NTNU",cr:2,d:2,s:9,e:11,who:"Prof. T. Yeh",lang:["EN","EN","EN","EN"],seat:[40,60],res:0,cnt:"none",el:"no",why:"Bachelor's course: you can attend, but it gives 0 credits toward a master's degree.",yrs:[1,1,1],desc:"Introduction to advertising strategy and media planning.",pre:"None",grade:"Exam 100%"},
 {id:"CHN110",t:"Business Mandarin I",dept:"Mandarin Training Center",sc:"NTNU",cr:2,d:4,s:14,e:16,who:"MTC staff",lang:["ZH","EN","ZH","ZH"],seat:[14,20],res:0,cnt:"none",el:"ok",why:"Doesn't count toward your degree credits, but appears on your transcript.",yrs:[1,1,1],desc:"Mandarin for meetings, email and presentations.",pre:"Mandarin level A2",grade:"Oral 50% · written 50%"}];
+C.push({id:"FIN710",t:"Corporate Finance",dept:"Global Business",sc:"NTNU",cr:3,d:4,s:9,e:12,who:"Prof. J. Wu",lang:["EN","EN","EN","EN"],seat:[22,40],res:0,cnt:"Free elective",el:"ok",yrs:[1,1,1],desc:"Valuation, capital budgeting and financing decisions, with cases from Taiwanese firms.",pre:"Accounting",grade:"Cases 40% · exam 60%",req:["Accounting"]});
+const REQS={GBM720:["Statistics"],MBA6102:["Statistics"],MKT5023:["Marketing"]};
+C.forEach(c=>{if(REQS[c.id])c.req=REQS[c.id];c.el0=c.el;Object.defineProperty(c,"el",{get(){return missingPre(c).length?"pre":c.el0},configurable:true})});
+function missingPre(c){return (c.req||[]).filter(r=>!(prof.passed||[]).some(p=>p.n.toLowerCase().includes(r.toLowerCase())))}
 const GAINS={G10:{n:"Personal course list by track",q:"The system knows his track, lists open required and elective courses, and shows what remains. (I05, I06, I07)"},G11:{n:"Onboarding for new students",q:"An English video or a session on how to select courses. (I06)"},G13:{n:"More freedom across departments",q:"Take relevant courses from other departments, like UX design in business. (I07)"}};
-const FIT={GBM701:["brand","consult"],GBM715:["brand","ux"],GBM720:["data","brand"],GBM730:["brand","consult"],GBM700:["data","consult"],MGT630:["hr","consult"],MGT612:["hr","consult"],DES540:["ux"],MKT5023:["brand"],MBA6102:["data","consult"],MKT301:["brand"],CHN110:[]};
+const FIT={FIN710:["consult","data"],GBM701:["brand","consult"],GBM715:["brand","ux"],GBM720:["data","brand"],GBM730:["brand","consult"],GBM700:["data","consult"],MGT630:["hr","consult"],MGT612:["hr","consult"],DES540:["ux"],MKT5023:["brand"],MBA6102:["data","consult"],MKT301:["brand"],CHN110:[]};
 const TOPIC={Branding:["GBM701","MKT5023","MKT301","GBM730"],Data:["GBM720","MBA6102","GBM700"],"Consumer psychology":["GBM715","DES540"],People:["MGT630","MGT612"],Design:["DES540"],"Asian markets":["GBM730","CHN110"]};
 const GOALN={brand:"brand or marketing manager",data:"marketing data and analytics",ux:"UX and product",hr:"HR and people",consult:"consulting",unsure:"exploring"};
-const fit=c=>{let s=0,w=[];if(prof.goal!=="unsure"&&FIT[c.id].includes(prof.goal)){s+=3;w.push("it fits your goal ("+GOALN[prof.goal]+")")}const t=prof.int.filter(i=>TOPIC[i]?.includes(c.id));if(t.length){s+=t.length;w.push("you enjoy "+t.join(" and ").toLowerCase())}if(c.cnt==="Track elective"&&prof.track==="Marketing"){s+=1}if(c.cnt==="none"||c.el==="no")s-=4;const zhL=c.lang[0]==="ZH";if(prof.lang==="en"&&zhL)s-=5;if(prof.lang==="mixed"&&c.lang.every(x=>x==="ZH"))s-=5;if(prof.time==="eve"&&c.s>=18)s-=5;if(prof.time==="fri"&&c.d===4)s-=5;if(prof.prev.toUpperCase().includes(c.id))s-=9;return {s,w}};
-const warnFit=c=>prof.prev.toUpperCase().includes(c.id)?"Already passed":(prof.lang==="en"&&c.lang[0]==="ZH")||(prof.lang==="mixed"&&c.lang.every(x=>x==="ZH"))?"Lectures in Mandarin":(prof.time==="eve"&&c.s>=18)?"Evening class":(prof.time==="fri"&&c.d===4)?"On a Friday":"";
+const fit=c=>{let s=0,w=[];if(prof.goal!=="unsure"&&FIT[c.id].includes(prof.goal)){s+=3;w.push("it fits your goal ("+GOALN[prof.goal]+")")}const t=prof.int.filter(i=>TOPIC[i]?.includes(c.id));if(t.length){s+=t.length;w.push("you enjoy "+t.join(" and ").toLowerCase())}if(c.cnt==="Track elective"&&prof.track==="Marketing"){s+=1}if(c.cnt==="none"||c.el==="no")s-=4;const zhL=c.lang[0]==="ZH";if(prof.lang==="en"&&zhL)s-=5;if(prof.lang==="mixed"&&c.lang.every(x=>x==="ZH"))s-=5;if(prof.time==="eve"&&c.s>=18)s-=5;if(prof.time==="fri"&&c.d===4)s-=5;if(hasPassed(c))s-=9;if(missingPre(c).length)s-=6;return {s,w}};
+const warnFit=c=>hasPassed(c)?"Already passed":missingPre(c).length?"Needs "+missingPre(c).join(", "):(prof.lang==="en"&&c.lang[0]==="ZH")||(prof.lang==="mixed"&&c.lang.every(x=>x==="ZH"))?"Lectures in Mandarin":(prof.time==="eve"&&c.s>=18)?"Evening class":(prof.time==="fri"&&c.d===4)?"On a Friday":"";
 const REQ=[{k:"Core",n:"Core courses",need:12,done:6},{k:"Track elective",n:"Marketing track electives",need:12,done:3},{k:"Free elective",n:"Free electives (incl. other depts and alliance)",need:9,done:3},{k:"Thesis",n:"Thesis",need:6,done:0}];
 const ROUTE=[["Tell us about you","#profile"],["Check what you still need","#home"],["Shortlist courses you can take","#catalog"],["Add a backup for each course","#plan"],["Be online Thu 7 Jan at 10:00","#register"]];
 const $=s=>document.querySelector(s);
@@ -591,12 +612,14 @@ const ld=(k,v)=>{try{const x=localStorage.getItem("pw_"+k);return x?JSON.parse(x
 const sv=(k,v)=>{try{localStorage.setItem("pw_"+k,JSON.stringify(v))}catch(e){}};
 let plan=ld("plan",[{id:"GBM701",bk:"GBM730"},{id:"GBM715",bk:null},{id:"MGT630",bk:null}]);
 let done=ld("route2",[true,false,true,false,false]);
-let prof=ld("prof",{name:"Mira",type:"International student",prog:"Global Business (MBA)",track:"Marketing",year:"1st year, 2nd semester",prev:"GBM700, GBM710, GBM712, GBM740",lang:"en",goal:"data",int:["Branding","Data"],load:"12",time:""});
+let prof=ld("prof",{name:"Mira",type:"International student",prog:"Global Business (MBA)",track:"Marketing",year:"1st year, 2nd semester",prev:"",passed:[{n:"Research Methods for Business",code:"GBM700",w:"NTNU"},{n:"Marketing Management",code:"GBM710",w:"NTNU"},{n:"Introduction to Statistics",code:"",w:"Previous university"}],lang:"en",goal:"data",int:["Branding","Data"],load:"12",time:""});
+if(!prof.passed)prof.passed=[{n:"Research Methods for Business",code:"GBM700",w:"NTNU"},{n:"Marketing Management",code:"GBM710",w:"NTNU"},{n:"Introduction to Statistics",code:"",w:"Previous university"}];
+const hasPassed=c=>prof.passed.some(p=>p.code===c.id);
 let tags=ld("tags2",false), zh=false, tickets=ld("tickets",[{t:"Eligibility or approval",m:"Can I count the NTU Brand Management course?",st:2,off:"Programme office · Ms. Hsu"}]);
 const byId=id=>C.find(c=>c.id===id);
 const pp=p=>`<span class="pp${TOP.includes(p)?" top4":""}" data-p="${p}">${p}</span>`;
 const langTxt=l=>l.every(x=>x==="EN")?["Fully in English","t-ok"]:l.every(x=>x==="ZH")?["Mandarin only","t-no"]:["Part English","t-warn"];
-const elTxt=c=>({ok:["You can take this","t-ok"],rule:["You can take this · other dept","t-ok"],code:["Needs teacher's code","t-warn"],no:["No credit for you","t-no"]})[c.el];
+const elTxt=c=>({pre:["Missing prerequisite","t-no"],ok:["You can take this","t-ok"],rule:["You can take this · other dept","t-ok"],code:["Needs teacher's code","t-warn"],no:["No credit for you","t-no"]})[c.el];
 const hr=h=>{const H=Math.floor(h),m=Math.round((h-H)*60);return H+":"+String(m).padStart(2,"0")};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)};
 const inPlan=id=>plan.some(p=>p.id===id||p.bk===id);
@@ -623,7 +646,7 @@ function cat(){
   const r=C.filter(c=>(!q||(c.id+c.t+c.who+c.dept+c.desc).toLowerCase().includes(q))&&(!L||(L==="EMI"?c.lang.every(x=>x==="EN"):L==="zh"?c.lang[0]==="ZH"&&c.lang.every(x=>x==="ZH"):!c.lang.every(x=>x===c.lang[0])))&&(!K||c.cnt===K)&&(!S||c.sc===S)&&(D===""||c.d==+D)&&(!E||c.el==="ok"||c.el==="rule"));
   if($("#fReco").checked&&!sortK)r.sort((a,b)=>fit(b).s-fit(a).s);
   $("#nres").textContent=`${r.length} courses`+($("#fReco").checked?", best fit for you first":"");
-  const SK={name:c=>c.t,time:c=>c.d*100+c.s,cr:c=>-c.cr,lang:c=>c.lang.filter(x=>x==="EN").length*-1,cnt:c=>["Core","Track elective","Free elective","none"].indexOf(c.cnt),el:c=>["ok","rule","code","no"].indexOf(c.el),seat:c=>c.seat[0]-c.seat[1],fit:c=>-fit(c).s};
+  const SK={name:c=>c.t,time:c=>c.d*100+c.s,cr:c=>-c.cr,lang:c=>c.lang.filter(x=>x==="EN").length*-1,cnt:c=>["Core","Track elective","Free elective","none"].indexOf(c.cnt),el:c=>["ok","rule","code","pre","no"].indexOf(c.el),seat:c=>c.seat[0]-c.seat[1],fit:c=>-fit(c).s};
   if(sortK)r.sort((a,b)=>{const x=SK[sortK](a),y=SK[sortK](b);return (x>y?1:x<y?-1:0)*sortD});
   const H=[["name","Course"],["time","When"],["cr","Credits"],["lang","Language"],["cnt","Counts as"],["el","Can I take it?"],["seat","Seats left"],["fit","Fit for you"]];
   const LN={EN:"English",ZH:"Mandarin"};
@@ -633,7 +656,7 @@ function cat(){
 <td data-l="Credits" class="num">${c.cr}</td>
 <td data-l="Language"><span class="tag ${lc}">${lt}</span>${lt==="Part English"?`<span class="muted sm2">Lectures: ${LN[c.lang[0]]}</span>`:""}</td>
 <td data-l="Counts as">${c.cnt==="none"?`<span class="tag t-no">No credit</span>`:c.cnt}</td>
-<td data-l="Can I take it?"><span class="tag ${ec}">${c.el==="ok"?"Yes":c.el==="rule"?"Yes":c.el==="code"?"Teacher's code":"No credit"}</span></td>
+<td data-l="Can I take it?"><span class="tag ${ec}">${c.el==="ok"||c.el==="rule"?"Yes":c.el==="code"?"Teacher's code":c.el==="pre"?"Not yet":"No credit"}</span>${c.el==="pre"?`<span class="sm2" style="color:var(--coral)">Needs ${missingPre(c).join(", ")}</span>`:""}</td>
 <td data-l="Seats left" class="num ${left<=2?"low":""}">${left} / ${c.seat[1]}</td>
 <td data-l="Fit for you">${w?`<span class="muted">${w}</span>`:f.s>=3?`<span class="fitb">Best fit</span>`:f.s>0?"Good":"–"}</td>
 <td><button class="btn sm${inPlan(c.id)?" ghost":""}" data-add="${c.id}">${inPlan(c.id)?"Added":"Add"}</button></td></tr>`}).join("")}</tbody></table></div><p class="muted" style="margin-top:8px;font-size:14px">Click a column to sort. Click a course name for details.</p>`:`<div class="empty">No course matches. Try "Any day" or another language.</div>`;
@@ -641,16 +664,16 @@ function cat(){
 function openC(id){
   const c=byId(id),[lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),L=["Lectures","Slides","Exams","Assignments"],yr=["2024","2025","2026"],left=c.seat[1]-c.seat[0],f=fit(c);
   const likely=c.yrs.every(Boolean)?"Very likely to run again in 2027.":"Not offered every year: take it now if it matters to you.";
-  const warn=c.el==="code"?`<div class="alert a-warn">You need the teacher's code, and once you use it you <b>can't drop</b> this course. ${pp("P14")}</div>`:c.el==="no"?`<div class="alert a-no"><b>No credit for you.</b> ${c.why}</div>`:!c.desc?`<div class="alert a-warn">Syllabus not published yet. Last year's version is below.</div>`:"";
+  const mp=missingPre(c);const warn=mp.length?`<div class="alert a-no"><b>You can't take this yet.</b> It requires <b>${mp.join(", ")}</b>, which isn't in your passed courses. ${pp("P12")}<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">${mp.map(r=>`<button class="btn sm" data-addpassed="${r}">I passed ${r} elsewhere</button>`).join("")}</div></div>`:c.el==="code"?`<div class="alert a-warn">You need the teacher's code, and once you use it you <b>can't drop</b> this course. ${pp("P14")}</div>`:c.el==="no"?`<div class="alert a-no"><b>No credit for you.</b> ${c.why}</div>`:!c.desc?`<div class="alert a-warn">Syllabus not published yet. Last year's version is below.</div>`:"";
   const fact=(k,v)=>`<div class="fact"><span>${k}</span><b>${v}</b></div>`;
   const sec=(t,body,tags)=>`<details class="dsec"><summary>${t} ${tags||""}</summary><div class="dbody">${body}</div></details>`;
   $("#drawer").innerHTML=`<button class="x" id="dx" aria-label="Close">×</button><p class="muted">${c.id} · ${c.sc} · ${c.who}</p><h2 style="margin:4px 0 16px;font-size:26px">${c.t}</h2>
-  <div class="facts">${fact("When",`${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)}`)}${fact("Credits",c.cr)}${fact("Language",lt)}${fact("Counts as",c.cnt==="none"?"No credit":c.cnt)}${fact("Can I take it?",c.el==="ok"||c.el==="rule"?"Yes":c.el==="code"?"With a code":"No credit")}${fact("Seats left",`${left} of ${c.seat[1]}`)}</div>
+  <div class="facts">${fact("When",`${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)}`)}${fact("Credits",c.cr)}${fact("Language",lt)}${fact("Counts as",c.cnt==="none"?"No credit":c.cnt)}${fact("Can I take it?",c.el==="ok"||c.el==="rule"?"Yes":c.el==="code"?"With a code":c.el==="pre"?"Not yet":"No credit")}${fact("Seats left",`${left} of ${c.seat[1]}`)}</div>
   ${warn}
   ${f.s>0&&f.w.length?`<p class="muted" style="margin:12px 0 0">Suggested because ${f.w.join(" and ")}.</p>`:""}
   <div class="dact"><button class="btn" data-add="${c.id}">${inPlan(c.id)?"In your plan":"Add to plan"}</button><button class="btn ghost" data-bkfor="${c.id}">Add as a backup</button></div>
   <p class="muted" style="margin:18px 0 4px;font-size:14px">More details</p>
-  ${sec("About the course",c.desc?`<p>${c.desc}</p><p class="muted" style="margin-top:6px">Prerequisites: ${c.pre}<br>Grading: ${c.grade}</p>`:`<p>The teacher hasn't published this year's syllabus yet. We reminded them on 2 Dec.</p>`,pp("P01"))}
+  ${sec("About the course",c.desc?`<p>${c.desc}</p><p class="muted" style="margin-top:6px">Prerequisites: ${c.req?c.req.join(", "):c.pre}<br>Grading: ${c.grade}</p>`:`<p>The teacher hasn't published this year's syllabus yet. We reminded them on 2 Dec.</p>`,pp("P01"))}
   ${sec("Language, part by part",`<div class="lang">${c.lang.map((x,i)=>`<div><b>${x==="EN"?"English":"Mandarin"}</b>${L[i]}</div>`).join("")}</div>`,pp("P02"))}
   ${sec("Rules: who can take it, what it counts for",`<p>${c.why||"Open to your programme, no approval needed."}</p><p style="margin-top:6px">${c.cnt==="none"?"Gives no credit toward your degree.":`Counts as <b>${c.cnt.toLowerCase()}</b> in ${prof.prog}, ${prof.track} track.`}</p><div class="src"><span class="tag t-ok">Official</span> Programme rules 2026 · checked 2 Dec 2026</div>`,pp("P12")+" "+pp("P04"))}
   ${sec("Will it run next year?",`<div class="years">${c.yrs.map((y,i)=>`<span class="y${y}">${yr[i]}</span>`).join("")}</div><p class="muted" style="margin-top:6px">${likely}</p>`,pp("P10"))}
@@ -659,6 +682,7 @@ function openC(id){
 }
 const closeD=()=>{$("#drawer").classList.remove("on");$("#shade").classList.remove("on")};
 function add(id,asBk){
+  {const mp=missingPre(byId(id));if(mp.length){toast("You need "+mp.join(", ")+" first. Passed it elsewhere? Add it in About you.");return}}
   if(inPlan(id)){toast("Already in your plan");return}
   if(asBk){const f=plan.find(p=>!p.bk);if(!f){toast("Every course already has a backup");return}f.bk=id;toast(`Added as backup for ${f.id}`)}
   else{plan.push({id,bk:null});toast(`${id} added and saved`)}
@@ -713,19 +737,21 @@ function tix(){
 function pains(){
   $("#ptab").innerHTML=Object.entries(PAINS).sort((a,b)=>a[1].r-b[1].r).map(([k,p])=>`<tr><td data-l="Rank" class="rank">${p.r}</td><td data-l="Pain point">${pp(k)} ${p.n}</td><td data-l="RICE" class="rank">${p.s}</td><td data-l="Feature">${p.f}</td><td data-l="Where"><a href="${p.w}">Open</a></td></tr>`).join("");
 }
-const PF=[["pName","name"],["pType","type"],["pProg","prog"],["pTrack","track"],["pYear","year"],["pPrev","prev"],["pLang","lang"],["pGoal","goal"],["pLoad","load"],["pTime","time"]];
+const PF=[["pName","name"],["pType","type"],["pProg","prog"],["pTrack","track"],["pYear","year"],["pLang","lang"],["pGoal","goal"],["pLoad","load"],["pTime","time"]];
 function profV(){
   PF.forEach(([i,k])=>{$("#"+i).value=prof[k]});
   $("#pInt").innerHTML=Object.keys(TOPIC).map(t=>`<label><input type="checkbox" value="${t}"${prof.int.includes(t)?" checked":""}>${t}</label>`).join("");
   effects();
 }
-function effects(){const rs=$("#recsum");if(rs)rs.innerHTML=`<b>${prof.prog}</b>, ${prof.track} track<br><span class="muted">${prof.year} · ${prof.type} · passed: ${prof.prev||"none"}</span>`;
+function effects(){const rs=$("#recsum");if(rs)rs.innerHTML=`<b>${prof.prog}</b>, ${prof.track} track<br><span class="muted">${prof.year} · ${prof.type}</span>`;const pl=$("#passedList");if(pl)pl.innerHTML=prof.passed.length?prof.passed.map((x,i)=>`<li><span><b>${x.n.replace(/</g,"&lt;")}</b>${x.code?` <span class="muted">${x.code}</span>`:""}</span><span class="tag ${x.w==="NTNU"?"t-info":"t-ok"}">${x.w}</span><button type="button" class="ib" data-rmpassed="${i}" aria-label="Remove">×</button></li>`).join(""):`<li class="muted">None yet.</li>`;
   const hid=C.filter(c=>warnFit(c)==="Lectures in Mandarin").length;
   const r=REQ.reduce((a,x)=>a+x.need-x.done,0);
   $("#pEff").innerHTML=[`Your requirements: ${prof.prog}, ${prof.track} track, ${r} credits left.`,`Your round: ${prof.year.startsWith("1st")?"first-year round 1, with seats held for you":"current-student round 1"}.`,prof.lang==="zh"?"All courses shown in normal order.":`${hid} course${hid===1?"":"s"} taught in Mandarin moved to the end and marked.`,prof.goal==="unsure"?"Suggestions based on your topics and track.":`Electives that lead to ${GOALN[prof.goal]} come first, with the reason shown.`,`A plan check warns you above ${prof.load} credits${prof.time?" and flags classes at times you can't attend":""}.`].map(x=>`<li style="margin-bottom:6px">${x}</li>`).join("");
 }
 function readProf(){PF.forEach(([i,k])=>{prof[k]=$("#"+i).value.trim()});prof.int=[...document.querySelectorAll("#pInt input:checked")].map(x=>x.value);sv("prof",prof);effects();$("#psaved").textContent="Saved just now"}
-$("#prof").addEventListener("input",readProf);
+$("#prof").addEventListener("input",e=>{if(e.target.id==="pNew"||e.target.id==="pWhere")return;readProf()});
+$("#pAdd").onclick=()=>{const n=$("#pNew").value.trim();if(!n)return;prof.passed.push({n,code:"",w:$("#pWhere").value});$("#pNew").value="";sv("prof",prof);render();toast(n+" added")};
+$("#pNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#pAdd").click()}});
 $("#prof").addEventListener("submit",e=>{e.preventDefault();readProf();if(!done[0]){done[0]=true;sv("route2",done)}location.hash="#catalog";toast("Profile saved. Courses sorted for you")});
 function render(){home();cat();planV();tix();pains();profV()}
 // sign in + familiarity
@@ -779,14 +805,15 @@ const chatLog=[];let sampleFn=null,busy=false;
 const SUG=["Does MGT630 count toward my degree?","Which English courses fit a data career?","What happens if I'm on a waitlist?","Can I drop a course after using a code?"];
 function addMsg(who,text){const d=document.createElement("div");d.className="m "+who;d.textContent=text;$("#msgs").appendChild(d);$("#msgs").scrollTop=1e6;return d}
 function context(){return `You are the Pathway assistant inside a course registration website prototype for a Taiwanese university alliance (NTNU, NTU, NTUST). Answer the student's question in 2 to 4 short, friendly, plain sentences, in the language they write in. Use only the facts below. If the facts don't cover it, say so and point them to Help > Ask a question, which reaches the right office (reply within 1 working day). Never invent rules.
-STUDENT: ${JSON.stringify(prof)}
+STUDENT: ${JSON.stringify(prof)} (passed = courses already passed, used for prerequisites)
 PLAN: ${JSON.stringify(plan)}
 REQUIREMENTS (credits needed/done): ${JSON.stringify(REQ.map(r=>({req:r.n,need:r.need,done:r.done})))}
 RULES: Up to 6 credits from other departments count as free electives, approved automatically. Up to 9 alliance (NTU, NTUST) credits count as free electives. Bachelor's courses give 0 master's credits. Using an authorization code enrols you directly and you cannot drop that course. Rounds: current students Wed 6 Jan 10:00; first-years Thu 7 Jan 10:00 (seats held for first-years); round 2 everyone Wed 13 Jan 10:00; add/drop 15-26 Feb. Waitlist: you are notified the minute a seat opens; last year the first 5 on most waitlists got in during add/drop. Allowed load 9 to 18 credits. Backups in the plan are tried automatically if a first choice is full.
-COURSES: ${JSON.stringify(C.map(c=>({id:c.id,title:c.t,uni:c.sc,dept:c.dept,credits:c.cr,time:DAYS[c.d]+" "+hr(c.s)+"-"+hr(c.e),language:{lectures:c.lang[0],slides:c.lang[1],exams:c.lang[2],assignments:c.lang[3]},countsAs:c.cnt,eligibility:c.el,note:c.why||"",seatsLeft:c.seat[1]-c.seat[0]})))}`}
+COURSES: ${JSON.stringify(C.map(c=>({id:c.id,title:c.t,uni:c.sc,dept:c.dept,credits:c.cr,time:DAYS[c.d]+" "+hr(c.s)+"-"+hr(c.e),language:{lectures:c.lang[0],slides:c.lang[1],exams:c.lang[2],assignments:c.lang[3]},countsAs:c.cnt,eligibility:c.el,prerequisites:c.req||[],missingPrerequisites:missingPre(c),note:c.why||"",seatsLeft:c.seat[1]-c.seat[0]})))}`}
 function fallback(q){q=q.toLowerCase();
   if(/mgt630|hr|human resource/.test(q))return "Yes. MGT630 Human Resource Management is in another department, so it counts as a free elective. You can use up to 6 such credits, and it's approved automatically.";
   if(/waitlist|wait list/.test(q))return "If you're on a waitlist, you'll get a notification the minute a seat opens. Last year, the first 5 people on most waitlists got in during add/drop (15 to 26 Feb).";
+  if(/prereq|accounting|finance/.test(q))return "Corporate Finance (FIN710) requires Accounting. If you passed Accounting at another university, add it under About you > Courses you've already passed, no course code needed, and the course unlocks.";
   if(/drop|code/.test(q))return "Careful: if you use a teacher's authorization code, you're enrolled directly and can't drop that course later. Pathway asks you to confirm before you use one.";
   if(/data|career|english/.test(q))return "For a data career, MBA6102 Business Analytics with Python (NTUST, fully in English, Tue evening) is the best fit. GBM720 Digital Marketing Analytics also fits, but its lectures are in Mandarin with English slides.";
   if(/when|date|open|round/.test(q))return "Your round opens Thu 7 Jan at 10:00, with seats held for first-year students. Round 2 for everyone is Wed 13 Jan.";
@@ -820,7 +847,9 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 ["q","fLang","fCount","fSchool","fDay","fElig","fReco"].forEach(i=>$("#"+i).addEventListener("input",cat));
-document.addEventListener("click",e=>{const sb=e.target.closest("[data-sort]");if(sb){const k=sb.dataset.sort;sortD=sortK===k?-sortD:1;sortK=k;cat();return}
+document.addEventListener("click",e=>{const ap=e.target.closest("[data-addpassed]");if(ap){const n=ap.dataset.addpassed;prof.passed.push({n,code:"",w:"Another university"});sv("prof",prof);const id=$("#drawer").classList.contains("on")?($("#drawer").querySelector("[data-add]")||{}).dataset?.add:null;render();if(id)openC(id);toast(n+" added to your passed courses");return}
+  const rp=e.target.closest("[data-rmpassed]");if(rp){prof.passed.splice(+rp.dataset.rmpassed,1);sv("prof",prof);render();return}
+  const sb=e.target.closest("[data-sort]");if(sb){const k=sb.dataset.sort;sortD=sortK===k?-sortD:1;sortK=k;cat();return}
   const t=e.target.closest("[data-p],[data-open],[data-add],[data-bkfor],[data-rm],[data-up],[data-rmbk],.st");
   if(!t)return;
   if(t.dataset.p&&GAINS[t.dataset.p]){const g=GAINS[t.dataset.p];$("#popc").innerHTML=`<b>${t.dataset.p} · ${g.n}</b><p style="margin-top:4px;opacity:.85">Gain from our interviews</p><q>${g.q}</q>`;$("#pop").classList.add("on");return}
