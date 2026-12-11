@@ -287,6 +287,19 @@ body.pre .journey,body.pre .tools,body.pre .fab{display:none}
 .low{color:var(--coral);font-weight:600}
 .fitb{background:var(--blue);color:var(--blueink);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:600;white-space:nowrap}
 @media(max-width:600px){.ctable td.num{text-align:right}.ctable thead{display:none}.ctable tr{border-bottom:1px solid var(--line);padding:8px 10px}.ctable td{padding:4px 0}}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fact{background:var(--soft);border-radius:12px;padding:10px 12px}
+.fact span{display:block;font-size:12.5px;color:var(--mute)}
+.fact b{font-size:15px}
+.dact{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.dsec{border-top:1px solid var(--line)}
+.dsec:last-of-type{border-bottom:1px solid var(--line)}
+.dsec summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:14px 0;font-weight:600;min-height:48px}
+.dsec summary::-webkit-details-marker{display:none}
+.dsec summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--blue);font-weight:400}
+.dsec[open] summary::after{content:"–"}
+.dbody{padding:0 0 14px}
+@media(max-width:480px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.drawer,.qbar i{transition:none}}
 </style>
 </head>
@@ -626,16 +639,22 @@ function cat(){
 <td><button class="btn sm${inPlan(c.id)?" ghost":""}" data-add="${c.id}">${inPlan(c.id)?"Added":"Add"}</button></td></tr>`}).join("")}</tbody></table></div><p class="muted" style="margin-top:8px;font-size:14px">Click a column to sort. Click a course name for details.</p>`:`<div class="empty">No course matches. Try "Any day" or another language.</div>`;
 }
 function openC(id){
-  const c=byId(id),[lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),L=["Lectures","Slides","Exams","Assignments"],yr=["2024","2025","2026"];
-  const likely=c.yrs.every(Boolean)?"Very likely to run again in 2027":"Not offered every year: take it now if it matters to you";
-  $("#drawer").innerHTML=`<button class="x" id="dx" aria-label="Close">×</button><p class="muted">${c.id} · ${c.dept} · ${c.sc}</p><h2 style="margin:4px 0 10px;font-size:26px">${c.t}</h2><div class="meta"><span class="tag ${lc}">${lt}</span><span class="tag ${ec}">${et}</span><span>${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)} · ${c.cr} credits · ${c.who}</span></div>
-  ${fit(c).w.length&&fit(c).s>0?`<div class="alert a-ok"><b>Why we suggest it:</b> ${fit(c).w.join(" · ")}.</div>`:""}<div class="sec"><h3>Teaching language ${pp("P02")}</h3><div class="lang">${c.lang.map((x,i)=>`<div><b>${x==="EN"?"English":"Mandarin"}</b>${L[i]}</div>`).join("")}</div></div>
-  <div class="sec"><h3>Can I take it? ${pp("P12")}</h3><div class="alert ${c.el==="no"?"a-no":c.el==="code"?"a-warn":"a-ok"}"><b>${et}.</b> ${c.why||"Open to your programme, no approval needed."}</div>${c.el==="code"?`<div class="alert a-warn">Using an authorization code enrols you immediately and you can't drop the course afterwards. Pathway will ask you to confirm first. ${pp("P14")}</div>`:""}</div>
-  <div class="sec"><h3>Counts toward ${pp("P02")} ${pp("P04")}</h3><p>${c.cnt==="none"?"Nothing in your degree.":`<b>${c.cnt}</b> in Global Business (MBA), Marketing track.`}</p><div class="src"><span class="tag t-ok">Official</span> Programme rules 2026 · checked 2 Dec 2026</div></div>
-  <div class="sec"><h3>About the course ${pp("P01")}</h3>${c.desc?`<p>${c.desc}</p><p class="muted" style="margin-top:6px">Prerequisites: ${c.pre} · Grading: ${c.grade}</p>`:`<div class="alert a-warn">The teacher hasn't published this year's syllabus yet. We reminded them on 2 Dec. Last year's syllabus and student notes are shown meanwhile.</div>`}</div>
-  <div class="sec"><h3>Offered in past years ${pp("P10")}</h3><div class="years">${c.yrs.map((y,i)=>`<span class="y${y}">${yr[i]}</span>`).join("")}</div><p class="muted" style="margin-top:6px">${likely}</p></div>
-  <div class="sec"><h3>Seats ${pp("P13")}</h3><p>${c.seat[1]-c.seat[0]} of ${c.seat[1]} left${c.res?` · ${c.res} English-taught seats held for first-year students until round 2`:""}.</p></div>
-  <div class="sec"><button class="btn" data-add="${c.id}">${inPlan(c.id)?"In your plan":"Add to plan"}</button> <button class="btn ghost" data-bkfor="${c.id}">Add as a backup</button></div>`;
+  const c=byId(id),[lt,lc]=langTxt(c.lang),[et,ec]=elTxt(c),L=["Lectures","Slides","Exams","Assignments"],yr=["2024","2025","2026"],left=c.seat[1]-c.seat[0],f=fit(c);
+  const likely=c.yrs.every(Boolean)?"Very likely to run again in 2027.":"Not offered every year: take it now if it matters to you.";
+  const warn=c.el==="code"?`<div class="alert a-warn">You need the teacher's code, and once you use it you <b>can't drop</b> this course. ${pp("P14")}</div>`:c.el==="no"?`<div class="alert a-no"><b>No credit for you.</b> ${c.why}</div>`:!c.desc?`<div class="alert a-warn">Syllabus not published yet. Last year's version is below.</div>`:"";
+  const fact=(k,v)=>`<div class="fact"><span>${k}</span><b>${v}</b></div>`;
+  const sec=(t,body,tags)=>`<details class="dsec"><summary>${t} ${tags||""}</summary><div class="dbody">${body}</div></details>`;
+  $("#drawer").innerHTML=`<button class="x" id="dx" aria-label="Close">×</button><p class="muted">${c.id} · ${c.sc} · ${c.who}</p><h2 style="margin:4px 0 16px;font-size:26px">${c.t}</h2>
+  <div class="facts">${fact("When",`${DAYS[c.d]} ${hr(c.s)}–${hr(c.e)}`)}${fact("Credits",c.cr)}${fact("Language",lt)}${fact("Counts as",c.cnt==="none"?"No credit":c.cnt)}${fact("Can I take it?",c.el==="ok"||c.el==="rule"?"Yes":c.el==="code"?"With a code":"No credit")}${fact("Seats left",`${left} of ${c.seat[1]}`)}</div>
+  ${warn}
+  ${f.s>0&&f.w.length?`<p class="muted" style="margin:12px 0 0">Suggested because ${f.w.join(" and ")}.</p>`:""}
+  <div class="dact"><button class="btn" data-add="${c.id}">${inPlan(c.id)?"In your plan":"Add to plan"}</button><button class="btn ghost" data-bkfor="${c.id}">Add as a backup</button></div>
+  <p class="muted" style="margin:18px 0 4px;font-size:14px">More details</p>
+  ${sec("About the course",c.desc?`<p>${c.desc}</p><p class="muted" style="margin-top:6px">Prerequisites: ${c.pre}<br>Grading: ${c.grade}</p>`:`<p>The teacher hasn't published this year's syllabus yet. We reminded them on 2 Dec.</p>`,pp("P01"))}
+  ${sec("Language, part by part",`<div class="lang">${c.lang.map((x,i)=>`<div><b>${x==="EN"?"English":"Mandarin"}</b>${L[i]}</div>`).join("")}</div>`,pp("P02"))}
+  ${sec("Rules: who can take it, what it counts for",`<p>${c.why||"Open to your programme, no approval needed."}</p><p style="margin-top:6px">${c.cnt==="none"?"Gives no credit toward your degree.":`Counts as <b>${c.cnt.toLowerCase()}</b> in ${prof.prog}, ${prof.track} track.`}</p><div class="src"><span class="tag t-ok">Official</span> Programme rules 2026 · checked 2 Dec 2026</div>`,pp("P12")+" "+pp("P04"))}
+  ${sec("Will it run next year?",`<div class="years">${c.yrs.map((y,i)=>`<span class="y${y}">${yr[i]}</span>`).join("")}</div><p class="muted" style="margin-top:6px">${likely}</p>`,pp("P10"))}
+  ${c.res?sec("Seats for first-years",`<p>${c.res} English-taught seats are held for first-year students until round 2.</p>`,pp("P13")):""}`;
   $("#drawer").classList.add("on");$("#shade").classList.add("on");$("#dx").focus();
 }
 const closeD=()=>{$("#drawer").classList.remove("on");$("#shade").classList.remove("on")};
